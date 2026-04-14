@@ -15,10 +15,18 @@ export function StudentLogin({ onLogin }: StudentLoginProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [sessionCode, setSessionCode] = useState('');
+  const [emailError, setEmailError] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !email || !sessionCode) return;
+
+    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    if (!emailValid) {
+      setEmailError('Please enter a valid email address (e.g. john@example.com)');
+      return;
+    }
+    setEmailError('');
     onLogin({ name, email, sessionCode });
   };
 
@@ -42,36 +50,42 @@ export function StudentLogin({ onLogin }: StudentLoginProps) {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Full Name</Label>
-                <Input 
-                  id="name" 
-                  value={name} 
-                  onChange={(e) => setName(e.target.value)} 
-                  placeholder="John Doe" 
-                  required 
+                <Input
+                  id="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="John Doe"
+                  required
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email Address</Label>
-                <Input 
-                  id="email" 
-                  type="email" 
-                  value={email} 
-                  onChange={(e) => setEmail(e.target.value)} 
-                  placeholder="john@example.com" 
-                  required 
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (emailError) setEmailError('');
+                  }}
+                  placeholder="john@example.com"
+                  required
                 />
+                {emailError && (
+                  <p className="text-xs text-destructive mt-1">{emailError}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="code">Session Code</Label>
                 <div className="relative">
                   <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input 
-                    id="code" 
-                    value={sessionCode} 
-                    onChange={(e) => setSessionCode(e.target.value.toUpperCase())} 
-                    placeholder="EXAM1234" 
+                  <Input
+                    id="code"
+                    value={sessionCode}
+                    onChange={(e) => setSessionCode(e.target.value.toUpperCase())}
+                    placeholder="EXAM1234"
                     className="pl-10 font-mono uppercase tracking-widest"
-                    required 
+                    required
                   />
                 </div>
               </div>

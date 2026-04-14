@@ -1,42 +1,39 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, FileUp, Link as LinkIcon, CheckCircle2, Copy, Sparkles, Loader2 } from 'lucide-react';
+import { Plus, Trash2, FileUp, Link as LinkIcon, CheckCircle2, Sparkles, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Question, Exam, QuestionType } from '@/src/types';
 import { generateQuestionsFromAI } from '@/src/services/geminiService';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 
 interface TeacherCreateExamProps {
   onPublish: (exam: Exam) => void;
 }
 
 export function TeacherCreateExam({ onPublish }: TeacherCreateExamProps) {
-  const [examName, setExamName] = useState('');
-  const [startTime, setStartTime] = useState('');
-  const [endTime, setEndTime] = useState('');
-  const [duration, setDuration] = useState(60);
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [sessionCode, setSessionCode] = useState('');
+  const [examName, setExamName]     = useState('');
+  const [startTime, setStartTime]   = useState('');
+  const [endTime, setEndTime]       = useState('');
+  const [duration, setDuration]     = useState(60);
+  const [questions, setQuestions]   = useState<Question[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [urlInput, setUrlInput] = useState('');
+  const [urlInput, setUrlInput]     = useState('');
 
   // New Question Form State
-  const [qType, setQType] = useState<QuestionType>('multiple_choice');
-  const [newQText, setNewQText] = useState('');
-  const [options, setOptions] = useState(['', '', '', '']);
-  const [gridRows, setGridRows] = useState(['Row 1', 'Row 2']);
-  const [gridCols, setGridCols] = useState(['Col 1', 'Col 2', 'Col 3']);
+  const [qType, setQType]               = useState<QuestionType>('multiple_choice');
+  const [newQText, setNewQText]         = useState('');
+  const [options, setOptions]           = useState(['', '', '', '']);
+  const [gridRows, setGridRows]         = useState(['Row 1', 'Row 2']);
+  const [gridCols, setGridCols]         = useState(['Col 1', 'Col 2', 'Col 3']);
   const [correctAnswer, setCorrectAnswer] = useState<any>('');
 
   const handleAddQuestion = () => {
     if (!newQText) return;
-    
+
     const newQuestion: Question = {
       id: Math.random().toString(36).substr(2, 9),
       type: qType,
@@ -66,57 +63,52 @@ export function TeacherCreateExam({ onPublish }: TeacherCreateExamProps) {
       const content = event.target?.result as string;
       setIsGenerating(true);
       try {
-        const newQuestions = await generateQuestionsFromAI({ 
-          type: 'pdf', 
-          data: content 
-        });
-        setQuestions([...questions, ...newQuestions]);
-      } catch (error) {
-        alert("Failed to generate questions from PDF.");
+        const newQuestions = await generateQuestionsFromAI({ type: 'pdf', data: content });
+        setQuestions(prev => [...prev, ...newQuestions]);
+      } catch {
+        alert('Failed to generate questions from PDF.');
       } finally {
         setIsGenerating(false);
       }
     };
-    reader.readAsText(file); // For simulation, reading as text. In real app would use PDF.js
+    reader.readAsText(file);
   };
 
   const handleAIUrl = async () => {
     if (!urlInput) return;
     setIsGenerating(true);
     try {
-      const newQuestions = await generateQuestionsFromAI({ 
-        type: 'url', 
-        data: urlInput 
-      });
-      setQuestions([...questions, ...newQuestions]);
+      const newQuestions = await generateQuestionsFromAI({ type: 'url', data: urlInput });
+      setQuestions(prev => [...prev, ...newQuestions]);
       setUrlInput('');
-    } catch (error) {
-      alert("Failed to generate questions from URL.");
+    } catch {
+      alert('Failed to generate questions from URL.');
     } finally {
       setIsGenerating(false);
     }
   };
 
-  const generateCode = () => {
-    const code = 'EXAM' + Math.floor(1000 + Math.random() * 9000);
-    setSessionCode(code);
-  };
-
+  // ─── Publish ──────────────────────────────────────────────────────────────
+  // We pass the exam data up to App.tsx → handlePublishExam, which calls
+  // createExam() on the backend.  The backend generates and returns the real
+  // session_code — we do NOT generate it here.
   const handlePublish = () => {
-    if (!examName || !sessionCode || questions.length === 0) return;
-    
+    if (!examName || questions.length === 0) return;
+
     const exam: Exam = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: '',            // backend will assign the real UUID
       name: examName,
       startTime,
       endTime,
       duration,
       questions,
-      sessionCode,
+      sessionCode: '',   // backend will assign the real session code
     };
-    
+
     onPublish(exam);
   };
+
+  const canPublish = examName.trim() !== '' && questions.length > 0;
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-5xl">
@@ -125,52 +117,68 @@ export function TeacherCreateExam({ onPublish }: TeacherCreateExamProps) {
         animate={{ opacity: 1, y: 0 }}
         className="space-y-8"
       >
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">Create New Exam</h1>
-            <p className="text-muted-foreground">Set up your examination details and questions.</p>
-          </div>
-          {sessionCode && (
-            <Badge variant="secondary" className="text-lg py-1 px-4 font-mono flex items-center gap-2">
-              Code: {sessionCode}
-              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => navigator.clipboard.writeText(sessionCode)}>
-                <Copy className="h-3 w-3" />
-              </Button>
-            </Badge>
-          )}
+        {/* Header */}
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Create New Exam</h1>
+          <p className="text-muted-foreground">
+            Set up your exam details and questions. The session code will be generated automatically when you publish.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Exam Details */}
+          {/* ── Exam Details sidebar ─────────────────────────────────────────── */}
           <Card className="lg:col-span-1 border-primary/10 h-fit sticky top-24">
             <CardHeader>
               <CardTitle>Exam Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="examName">Exam Name</Label>
-                <Input id="examName" value={examName} onChange={(e) => setExamName(e.target.value)} placeholder="e.g. Final Physics Exam" />
+                <Label htmlFor="examName">Exam Name *</Label>
+                <Input
+                  id="examName"
+                  value={examName}
+                  onChange={e => setExamName(e.target.value)}
+                  placeholder="e.g. Final Physics Exam"
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="startTime">Start Time</Label>
-                <Input id="startTime" type="datetime-local" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+                <Input
+                  id="startTime"
+                  type="datetime-local"
+                  value={startTime}
+                  onChange={e => setStartTime(e.target.value)}
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="endTime">End Time</Label>
-                <Input id="endTime" type="datetime-local" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+                <Input
+                  id="endTime"
+                  type="datetime-local"
+                  value={endTime}
+                  onChange={e => setEndTime(e.target.value)}
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="duration">Duration (minutes)</Label>
-                <Input id="duration" type="number" value={duration} onChange={(e) => setDuration(parseInt(e.target.value))} />
+                <Input
+                  id="duration"
+                  type="number"
+                  value={duration}
+                  onChange={e => setDuration(parseInt(e.target.value) || 60)}
+                />
               </div>
-              <Button className="w-full" variant="outline" onClick={generateCode}>
-                {sessionCode ? 'Regenerate Code' : 'Generate Session Code'}
-              </Button>
+
+              {/* Info box — no Generate button anymore */}
+              <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 text-sm text-muted-foreground">
+                🔑 A unique session code will be created automatically when you click <strong>Publish Exam</strong>. Share it with your students.
+              </div>
             </CardContent>
           </Card>
 
-          {/* Add Questions */}
+          {/* ── Questions area ───────────────────────────────────────────────── */}
           <div className="lg:col-span-2 space-y-6">
+            {/* AI Generator */}
             <Card className="border-primary/10 bg-primary/5">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -183,33 +191,39 @@ export function TeacherCreateExam({ onPublish }: TeacherCreateExamProps) {
                   <div className="flex-1 space-y-2">
                     <Label>Document Upload</Label>
                     <div className="relative">
-                      <Input 
-                        type="file" 
-                        accept=".pdf,.txt" 
-                        className="hidden" 
-                        id="smart-pdf-upload" 
+                      <Input
+                        type="file"
+                        accept=".pdf,.txt"
+                        className="hidden"
+                        id="smart-pdf-upload"
                         onChange={handleFileUpload}
                       />
-                      <Button 
-                        variant="outline" 
-                        className="w-full gap-2 border-primary/20" 
-                        onClick={() => document.getElementById('smart-pdf-upload')?.click()} 
+                      <Button
+                        variant="outline"
+                        className="w-full gap-2 border-primary/20"
+                        onClick={() => document.getElementById('smart-pdf-upload')?.click()}
                         disabled={isGenerating}
                       >
-                        <FileUp className="h-4 w-4" /> {isGenerating ? 'Processing...' : 'Upload PDF'}
+                        <FileUp className="h-4 w-4" />
+                        {isGenerating ? 'Processing...' : 'Upload PDF'}
                       </Button>
                     </div>
                   </div>
                   <div className="flex-1 space-y-2">
                     <Label>Web Content Link</Label>
                     <div className="flex gap-2">
-                      <Input 
-                        placeholder="https://example.com/topic" 
-                        value={urlInput} 
-                        onChange={(e) => setUrlInput(e.target.value)}
+                      <Input
+                        placeholder="https://example.com/topic"
+                        value={urlInput}
+                        onChange={e => setUrlInput(e.target.value)}
                         className="border-primary/20"
                       />
-                      <Button variant="outline" className="border-primary/20" onClick={handleAIUrl} disabled={isGenerating || !urlInput}>
+                      <Button
+                        variant="outline"
+                        className="border-primary/20"
+                        onClick={handleAIUrl}
+                        disabled={isGenerating || !urlInput}
+                      >
                         {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LinkIcon className="h-4 w-4" />}
                       </Button>
                     </div>
@@ -218,6 +232,7 @@ export function TeacherCreateExam({ onPublish }: TeacherCreateExamProps) {
               </CardContent>
             </Card>
 
+            {/* Manual Question Creation */}
             <Card className="border-primary/10">
               <CardHeader>
                 <CardTitle>Manual Question Creation</CardTitle>
@@ -227,9 +242,7 @@ export function TeacherCreateExam({ onPublish }: TeacherCreateExamProps) {
                   <div className="space-y-2">
                     <Label>Question Type</Label>
                     <Select value={qType} onValueChange={(val: QuestionType) => setQType(val)}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select type" />
-                      </SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
                         <SelectItem value="checkbox">Checkbox</SelectItem>
@@ -248,19 +261,24 @@ export function TeacherCreateExam({ onPublish }: TeacherCreateExamProps) {
                   </div>
                   <div className="space-y-2">
                     <Label>Question Text</Label>
-                    <Input value={newQText} onChange={(e) => setNewQText(e.target.value)} placeholder="Enter question..." />
+                    <Input
+                      value={newQText}
+                      onChange={e => setNewQText(e.target.value)}
+                      placeholder="Enter question..."
+                    />
                   </div>
                 </div>
 
+                {/* Grid config */}
                 {['mc_grid', 'checkbox_grid'].includes(qType) && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 bg-muted/30 rounded-xl">
                     <div className="space-y-3">
                       <Label className="font-bold">Rows (Questions)</Label>
                       {gridRows.map((row, i) => (
                         <div key={i} className="flex gap-2">
-                          <Input 
-                            value={row} 
-                            onChange={(e) => {
+                          <Input
+                            value={row}
+                            onChange={e => {
                               const next = [...gridRows];
                               next[i] = e.target.value;
                               setGridRows(next);
@@ -279,9 +297,9 @@ export function TeacherCreateExam({ onPublish }: TeacherCreateExamProps) {
                       <Label className="font-bold">Columns (Options)</Label>
                       {gridCols.map((col, i) => (
                         <div key={i} className="flex gap-2">
-                          <Input 
-                            value={col} 
-                            onChange={(e) => {
+                          <Input
+                            value={col}
+                            onChange={e => {
                               const next = [...gridCols];
                               next[i] = e.target.value;
                               setGridCols(next);
@@ -299,26 +317,28 @@ export function TeacherCreateExam({ onPublish }: TeacherCreateExamProps) {
                   </div>
                 )}
 
+                {/* Options for MC / checkbox / dropdown */}
                 {['multiple_choice', 'checkbox', 'dropdown'].includes(qType) && (
                   <div className="space-y-4">
                     <Label>Options</Label>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {options.map((opt, i) => (
                         <div key={i} className="flex gap-2">
-                          <Input 
-                            value={opt} 
-                            onChange={(e) => {
+                          <Input
+                            value={opt}
+                            onChange={e => {
                               const newOpts = [...options];
                               newOpts[i] = e.target.value;
                               setOptions(newOpts);
-                            }} 
+                            }}
                             placeholder={`Option ${i + 1}`}
                           />
                           {qType === 'multiple_choice' && (
-                            <Button 
-                              variant={correctAnswer === opt && opt !== '' ? 'default' : 'outline'} 
+                            <Button
+                              variant={correctAnswer === opt && opt !== '' ? 'default' : 'outline'}
                               size="icon"
                               onClick={() => setCorrectAnswer(opt)}
+                              title="Mark as correct answer"
                             >
                               <CheckCircle2 className="h-4 w-4" />
                             </Button>
@@ -338,35 +358,48 @@ export function TeacherCreateExam({ onPublish }: TeacherCreateExamProps) {
         </div>
 
         {/* Questions List */}
-        <div className="space-y-4">
-          <h2 className="text-xl font-semibold flex items-center gap-2">
-            Questions List
-            <Badge variant="outline">{questions.length}</Badge>
-          </h2>
-          <div className="space-y-3">
-            {questions.map((q, idx) => (
-              <Card key={q.id} className="group hover:border-primary/50 transition-colors">
-                <CardContent className="p-4 flex justify-between items-center">
-                  <div className="flex gap-4 items-start">
-                    <span className="font-bold text-primary bg-primary/10 w-8 h-8 rounded-full flex items-center justify-center shrink-0">
-                      {idx + 1}
-                    </span>
-                    <div>
-                      <p className="font-medium">{q.text}</p>
-                      <Badge variant="secondary" className="mt-1">{q.type.replace('_', ' ')}</Badge>
+        {questions.length > 0 && (
+          <div className="space-y-4">
+            <h2 className="text-xl font-semibold flex items-center gap-2">
+              Questions List
+              <Badge variant="outline">{questions.length}</Badge>
+            </h2>
+            <div className="space-y-3">
+              {questions.map((q, idx) => (
+                <Card key={q.id} className="group hover:border-primary/50 transition-colors">
+                  <CardContent className="p-4 flex justify-between items-center">
+                    <div className="flex gap-4 items-start">
+                      <span className="font-bold text-primary bg-primary/10 w-8 h-8 rounded-full flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <div>
+                        <p className="font-medium">{q.text}</p>
+                        <Badge variant="secondary" className="mt-1">{q.type.replace(/_/g, ' ')}</Badge>
+                      </div>
                     </div>
-                  </div>
-                  <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10" onClick={() => handleRemoveQuestion(q.id)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive hover:bg-destructive/10"
+                      onClick={() => handleRemoveQuestion(q.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
+        {/* Publish */}
         <div className="flex justify-end pt-8">
-          <Button size="lg" className="px-12 font-bold text-lg shadow-xl" onClick={handlePublish} disabled={!examName || !sessionCode || questions.length === 0}>
+          <Button
+            size="lg"
+            className="px-12 font-bold text-lg shadow-xl"
+            onClick={handlePublish}
+            disabled={!canPublish}
+          >
             Publish Exam
           </Button>
         </div>
