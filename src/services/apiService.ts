@@ -23,6 +23,26 @@ export function logout() {
   localStorage.removeItem('local-teacher-token');
 }
 
+
+// services/apiService.ts
+import axios from 'axios';
+
+// This pulls the URL from the Vercel/Local environment variables
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://backend-for-exam.vercel.app';
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Example of how your functions should use it
+export const createExam = async (payload: any) => {
+  const response = await api.post('/exams', payload);
+  return response.data;
+};
+
 // ─────────────────────────────────────────────
 //  Local teacher login → exchange for real JWT
 // ─────────────────────────────────────────────
