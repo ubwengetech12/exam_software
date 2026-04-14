@@ -1,4 +1,8 @@
-const BASE_URL = 'http://localhost:8000';
+// ─────────────────────────────────────────────
+//  Base URL (env-aware, no more hardcoded localhost)
+// ─────────────────────────────────────────────
+const BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || 'https://backend-for-exam.vercel.app';
 
 // ─────────────────────────────────────────────
 //  Token helpers
@@ -22,26 +26,6 @@ export function logout() {
   localStorage.removeItem('user');
   localStorage.removeItem('local-teacher-token');
 }
-
-
-// services/apiService.ts
-import axios from 'axios';
-
-// This pulls the URL from the Vercel/Local environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://backend-for-exam.vercel.app';
-
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
-
-// Example of how your functions should use it
-export const createExam = async (payload: any) => {
-  const response = await api.post('/exams', payload);
-  return response.data;
-};
 
 // ─────────────────────────────────────────────
 //  Local teacher login → exchange for real JWT
@@ -117,6 +101,9 @@ export async function studentJoin(name: string, email: string, sessionCode: stri
 // ─────────────────────────────────────────────
 //  EXAMS
 // ─────────────────────────────────────────────
+
+// BUG FIX: removed the duplicate axios-based createExam export that was
+// shadowing this one and causing a "Duplicate identifier" TypeScript error.
 export async function createExam(payload: {
   name: string;
   duration_minutes: number;
@@ -186,6 +173,10 @@ export async function getMyResult(examId: string) {
 // ─────────────────────────────────────────────
 //  PROCTORING
 // ─────────────────────────────────────────────
+
+// BUG FIX: changed requireAuth to true so the student's stored JWT is sent.
+// Previously requireAuth=false meant NO Authorization header was attached,
+// causing 401 errors on this endpoint.
 export async function logViolation(payload: {
   exam_id: string;
   student_id: string;
@@ -197,7 +188,7 @@ export async function logViolation(payload: {
   return apiFetch('/proctor/violation', {
     method: 'POST',
     body: JSON.stringify(payload),
-  }, false); // student token used automatically from localStorage
+  }, true);
 }
 
 export async function getViolations(examId: string) {
