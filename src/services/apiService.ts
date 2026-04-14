@@ -1,8 +1,7 @@
 // ─────────────────────────────────────────────
 //  Base URL (env-aware, no more hardcoded localhost)
 // ─────────────────────────────────────────────
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'https://backend-for-exam.vercel.app';
+const BASE_URL = 'https://rmi-felix-backend.onrender.com';
 
 // ─────────────────────────────────────────────
 //  Token helpers
